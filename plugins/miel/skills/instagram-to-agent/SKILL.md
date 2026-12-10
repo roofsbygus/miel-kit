@@ -36,6 +36,7 @@ Done when: it prints "Ready."
 
 - **The job in one line:** "After this I can hand it ___ and get ___." For a plain triage of saved posts the job is "sort these into themes and keep the best"; no build yet.
 - **Sources:** pasted links, or a `links.txt` (one URL per line). Saved posts come one of two ways: a `links.txt` collected from the Saved tab in the Claude app's browser, or the user's Instagram data export (Settings > Accounts Center > Your information and permissions > Download your information > Saved, JSON), turned into links with `ig2agent saved <unzipped folder> --out links.txt --limit 30` (`--skip 30` for the next batch).
+- **Finding and opening the export:** the user does not have to rename or unzip it. Look in `~/Downloads` for a file or folder whose name contains `instagram` (`ls -t ~/Downloads | grep -i instagram`, newest first). If more than one matches, ask which. If it is a `.zip`, unzip it next to itself: `ditto -x -k <file>.zip ~/Downloads/<same name without .zip>` (`unzip -q <file>.zip -d <folder>` also works), then pass that folder to `ig2agent saved`. If nothing matches, ask whether the email from Instagram has arrived and the file was downloaded.
 - Work folder: `~/Projects/miel/instagram-work/<slug>/` with `links.txt` and `posts/`. Tell the user where it is.
 
 Done when: the job line is written and `links.txt` holds every source.
