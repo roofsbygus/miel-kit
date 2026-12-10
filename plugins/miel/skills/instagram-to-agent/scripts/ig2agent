@@ -18,6 +18,12 @@ PY="$TOOL_HOME/venv/bin/python"
 MODEL="${IG2AGENT_MODEL:-mlx-community/whisper-large-v3-turbo}"
 HERE="$(dirname "$(/usr/bin/python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}")")"
 
+# On a Mac with no ffmpeg of its own, youtube-to-agent keeps a bundled copy in ~/.yt2agent/bin.
+# Put it on PATH so yt-dlp, mlx_whisper and clip all find it.
+if ! command -v ffmpeg >/dev/null && [ -x "$TOOL_HOME/bin/ffmpeg" ]; then
+  export PATH="$TOOL_HOME/bin:$PATH"
+fi
+
 die() { printf 'ig2agent: %s\n' "$*" >&2; exit 1; }
 
 cmd_doctor() {
