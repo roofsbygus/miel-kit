@@ -1,0 +1,11 @@
+{
+  "name": "miel",
+  "version": "0.1.0",
+  "description": "Miel: turn Instagram saves, YouTube talks and our own trainings into cited Claude skills, plus the team's shared rules and skills.",
+  "author": {
+    "name": "Gus Arteaga",
+    "url": "https://github.com/roofsbygus"
+  },
+  "repository": "https://github.com/roofsbygus/miel-kit",
+  "keywords": ["instagram", "youtube", "skills", "transcript", "whisper", "team"]
+}

@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# ig2agent: Instagram reels -> captions + timestamped transcripts (+ optional video and clips).
+# Reuses the private tools youtube-to-agent installed in ~/.yt2agent (yt-dlp, mlx-whisper).
+# Everything runs on this Mac. No API key. No Instagram login (public posts only).
+#
+#   ig2agent doctor
+#   ig2agent fetch <url> [<url> ...] --out DIR [--video] [--delay SEC]
+#   ig2agent fetch --file links.txt --out DIR [--video] [--delay SEC]
+#   ig2agent index DIR
+#   ig2agent saved <instagram export folder | saved_posts.json> --out links.txt [--limit 30] [--skip N]
+#   ig2agent clip <video.mp4 | reel url> --start MM:SS --end MM:SS --out clip.mp4
+set -uo pipefail
+
+TOOL_HOME="${YT2AGENT_HOME:-$HOME/.yt2agent}"
+YTDLP="$TOOL_HOME/venv/bin/yt-dlp"
+WHISPER="$TOOL_HOME/venv/bin/mlx_whisper"
+PY="$TOOL_HOME/venv/bin/python"
+MODEL="${IG2AGENT_MODEL:-mlx-community/whisper-large-v3-turbo}"
+HERE="$(dirname "$(/usr/bin/python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}")")"
+
+die() { printf 'ig2agent: %s\n' "$*" >&2; exit 1; }
+
+cmd_doctor() {
+  ok=1
+  for t in "$YTDLP" "$WHISPER" "$PY"; do
+    if [ -x "$t" ]; then echo "  ok   $t"; else echo "  MISSING $t"; ok=0; fi
+  done
+  if command -v ffmpeg >/dev/null; then echo "  ok   $(command -v ffmpeg)"; else echo "  MISSING ffmpeg"; ok=0; fi
+  if [ "$ok" = 1 ]; then echo "Ready."; else echo "Not ready. Install youtube-to-agent first (it installs these tools), then run: ~/.local/bin/yt2agent setup"; exit 1; fi
+}
+
+shortcode() {  # https://www.instagram.com/reel/ABC123/?x -> ABC123
+  printf '%s' "$1" | sed -E 's#.*/(reel|reels|p|tv)/([A-Za-z0-9_-]+).*#\2#'
+}
+
+cmd_fetch() {
+  local out="" video=0 delay=4 file=""
+  local urls=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --out) out="$2"; shift ;;
+      --video) video=1 ;;
+      --delay) delay="$2"; shift ;;
+      --file) file="$2"; shift ;;
+      *) urls+=("$1") ;;
+    esac
+    shift
+  done
+  [ -n "$out" ] || die "--out DIR is required"
+  if [ -n "$file" ]; then
+    [ -f "$file" ] || die "no such file: $file"
+    while IFS= read -r line; do
+      line="${line%%#*}"; line="$(printf '%s' "$line" | tr -d '[:space:]')"
+      [ -n "$line" ] && urls+=("$line")
+    done < "$file"
+  fi
+  [ "${#urls[@]}" -gt 0 ] || die "give at least one reel/post URL (or --file links.txt)"
+  mkdir -p "$out"
+  local n=0 total="${#urls[@]}" done_n=0 skip_n=0 fail_n=0
+  for url in "${urls[@]}"; do
+    n=$((n+1))
+    case "$url" in *instagram.com/*) ;; *) echo "[$n/$total] skip (not an Instagram link): $url"; fail_n=$((fail_n+1)); continue ;; esac
+    local code; code="$(shortcode "$url")"
+    local dir="$out/$code"
+    mkdir -p "$dir"
+    if [ -s "$dir/transcript.srt" ] || [ -f "$dir/NO_AUDIO" ]; then
+      echo "[$n/$total] $code: already fetched, skipped"; skip_n=$((skip_n+1)); continue
+    fi
+    echo "[$n/$total] $code: downloading"
+    if ! "$YTDLP" --no-progress --quiet --no-warnings -x --audio-format m4a \
+          -o "$dir/audio.%(ext)s" --write-info-json "$url" >"$dir/fetch.log" 2>&1; then
+      # Image/carousel posts have no audio: keep metadata only.
+      "$YTDLP" --skip-download --no-warnings --write-info-json -o "$dir/audio.%(ext)s" "$url" >>"$dir/fetch.log" 2>&1 || true
+      if [ -f "$dir/audio.info.json" ]; then
+        touch "$dir/NO_AUDIO"; echo "  no audio (image or carousel post); caption kept"
+      else
+        echo "  FAILED (private, removed, or rate limited). See $dir/fetch.log"; fail_n=$((fail_n+1))
+        sleep "$delay"; continue
+      fi
+    fi
+    if [ "$video" = 1 ] && [ ! -f "$dir/video.mp4" ]; then
+      "$YTDLP" --no-progress --quiet --no-warnings -f "bv*+ba/b" --merge-output-format mp4 \
+        -o "$dir/video.%(ext)s" "$url" >>"$dir/fetch.log" 2>&1 || echo "  video download failed (audio kept)"
+    fi
+    if [ -f "$dir/audio.m4a" ]; then
+      echo "  transcribing"
+      if "$WHISPER" "$dir/audio.m4a" --model "$MODEL" -f srt -o "$dir" >>"$dir/fetch.log" 2>&1; then
+        mv -f "$dir/audio.srt" "$dir/transcript.srt" 2>/dev/null || true
+      else
+        echo "  transcription failed. See $dir/fetch.log"; fail_n=$((fail_n+1))
+      fi
+    fi
+    "$PY" "$HERE/meta.py" "$dir" || echo "  could not write meta.md"
+    done_n=$((done_n+1))
+    sleep "$delay"   # be gentle with Instagram
+  done
+  echo
+  echo "Fetched $done_n, already had $skip_n, failed $fail_n. Folder: $out"
+  echo "Next: ig2agent index \"$out\""
+}
+
+cmd_index() {
+  [ $# -ge 1 ] || die "usage: ig2agent index DIR"
+  "$PY" "$HERE/meta.py" --index "$1"
+}
+
+to_sec() { "$PY" -c "import sys;p=[float(x) for x in sys.argv[1].split(':')];s=0
+for x in p: s=s*60+x
+print(s)" "$1"; }
+
+cmd_clip() {
+  local src="" start="" end="" out=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --start) start="$2"; shift ;;
+      --end) end="$2"; shift ;;
+      --out) out="$2"; shift ;;
+      *) src="$1" ;;
+    esac
+    shift
+  done
+  [ -n "$src" ] && [ -n "$start" ] && [ -n "$end" ] && [ -n "$out" ] || die "usage: ig2agent clip <video.mp4|url> --start MM:SS --end MM:SS --out clip.mp4"
+  if [ ! -f "$src" ]; then
+    local tmp; tmp="$(mktemp -d)"
+    "$YTDLP" --no-progress --quiet --no-warnings -f "bv*+ba/b" --merge-output-format mp4 -o "$tmp/src.%(ext)s" "$src" || die "could not download $src"
+    src="$tmp/src.mp4"
+  fi
+  local s e; s="$(to_sec "$start")"; e="$(to_sec "$end")"
+  mkdir -p "$(dirname "$out")"
+  ffmpeg -hide_banner -loglevel error -y -ss "$s" -to "$e" -i "$src" \
+    -c:v libx264 -preset veryfast -crf 20 -c:a aac -movflags +faststart "$out" || die "ffmpeg failed"
+  echo "Clip written: $out ($start to $end)"
+}
+
+case "${1:-}" in
+  doctor) shift; cmd_doctor "$@" ;;
+  fetch)  shift; cmd_fetch "$@" ;;
+  index)  shift; cmd_index "$@" ;;
+  saved)  shift; "$PY" "$HERE/saved_links.py" "$@" ;;
+  clip)   shift; cmd_clip "$@" ;;
+  -h|--help|"") sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: $1 (try --help)" ;;
+esac

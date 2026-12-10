@@ -1,0 +1,19 @@
+{
+  "name": "miel-kit",
+  "owner": {
+    "name": "Gus Arteaga",
+    "url": "https://github.com/roofsbygus"
+  },
+  "metadata": {
+    "description": "Miel: the team's skills for learning from videos (Instagram, YouTube, our own trainings) and turning them into agent skills."
+  },
+  "plugins": [
+    {
+      "name": "miel",
+      "source": "./plugins/miel",
+      "description": "Miel: turn Instagram saves, YouTube talks and our own trainings into cited Claude skills, plus the team's shared rules and skills.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}
