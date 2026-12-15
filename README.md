@@ -13,7 +13,7 @@ Miel turns the videos we already watch (Instagram saves, YouTube talks, our own 
    >
    > *(English: Install Miel following the instructions at github.com/roofsbygus/miel-kit)*
 
-3. Claude says what it will install and asks once. Answer **sí / yes**. It takes about 5 to 10 minutes and needs no API key.
+3. Claude first asks **¿Español o English?** Answer the one you want: it talks to you in that language from then on. Then it says what it will install and asks once. Answer **sí / yes**. It takes about 5 to 10 minutes and needs no API key.
 4. If an Apple window asks to install command line tools, click **Install**, wait, then tell Claude to continue.
 5. Done when Claude says **"Miel is ready."** Close that session and start a new one in the `~/Projects/miel` folder.
 
@@ -25,6 +25,7 @@ Needs a Mac with an Apple chip (M1 or newer) for the free transcription.
 
 The user pasted the sentence above and wants Miel installed or updated on this Mac.
 
+0. **Language first.** Before anything else, ask: **"¿Prefieres que te hable en español o en inglés? / Would you like me to speak Spanish or English?"** Wait for the answer and use only that language from here on. If `~/Projects/miel/.miel-language` already exists (an update), use it instead of asking. Pass the answer to the installer as `MIEL_LANG=es` or `MIEL_LANG=en`; it saves it so every Miel session after this uses the same language.
 1. You must be able to run commands on the user's Mac (the desktop app's Code tab, or Claude Code in a terminal). If you cannot, say so in plain words and tell them to open the Code tab and paste the sentence there.
 2. Tell the user, in their language, what will happen, then get one yes before running anything:
    - the Miel kit is downloaded to `~/.miel-kit`
@@ -35,7 +36,7 @@ The user pasted the sentence above and wants Miel installed or updated on this M
 
    ```bash
    if [ -d ~/.miel-kit/.git ]; then git -C ~/.miel-kit pull --ff-only; else git clone https://github.com/roofsbygus/miel-kit ~/.miel-kit; fi
-   bash ~/.miel-kit/install.sh
+   MIEL_LANG=es bash ~/.miel-kit/install.sh   # or MIEL_LANG=en, from step 0
    ```
 
    - If git is missing, macOS opens a window to install command line tools. Tell the user to click **Install** and wait, then run the commands again.

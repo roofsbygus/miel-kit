@@ -41,6 +41,13 @@ ln -sfn "$PLUGIN_ROOT/skills/instagram-to-agent/scripts/ig2agent" "$HOME/.local/
 step "~/Projects/miel and the team registry"
 mkdir -p "$HOME/Projects/miel"
 if [ -f "$HOME/Projects/miel/REGISTRY.md" ]; then echo "  registry already there"; else cp "$TEMPLATES/REGISTRY.md" "$HOME/Projects/miel/REGISTRY.md"; echo "  created"; fi
+# Folder rules: language first (asks Spanish or English once, then remembers it in .miel-language).
+cp "$TEMPLATES/PROJECT-CLAUDE.md" "$HOME/Projects/miel/CLAUDE.md"; echo "  folder rules (CLAUDE.md) updated"
+case "${MIEL_LANG:-}" in
+  es|en) printf '%s\n' "$MIEL_LANG" > "$HOME/Projects/miel/.miel-language"; echo "  language: $MIEL_LANG" ;;
+  "") [ -s "$HOME/Projects/miel/.miel-language" ] && echo "  language: $(cat "$HOME/Projects/miel/.miel-language")" ;;
+  *) echo "  MIEL_LANG must be es or en; language not saved" ;;
+esac
 
 step "Team rules file (~/.claude/CLAUDE.md)"
 mkdir -p "$HOME/.claude"
