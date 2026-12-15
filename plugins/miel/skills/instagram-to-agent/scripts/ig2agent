@@ -36,7 +36,22 @@ cmd_doctor() {
 }
 
 shortcode() {  # https://www.instagram.com/reel/ABC123/?x -> ABC123
-  printf '%s' "$1" | sed -E 's#.*/(reel|reels|p|tv)/([A-Za-z0-9_-]+).*#\2#'
+  printf '%s' "$1" | sed -nE 's#.*/(reel|reels|p|tv)/([A-Za-z0-9_-]+).*#\2#p'
+}
+
+# Links from Instagram's Share button (instagram.com/share/XYZ) and other short forms don't carry
+# the post code. Follow the redirect first; if that gives nothing, ask yt-dlp for the post id.
+resolve_code() {
+  local url="$1" code final
+  code="$(shortcode "$url")"
+  if [ -z "$code" ]; then
+    final="$(curl -sL -o /dev/null --max-time 15 -w '%{url_effective}' "$url" 2>/dev/null || true)"
+    code="$(shortcode "$final")"
+  fi
+  if [ -z "$code" ]; then
+    code="$("$YTDLP" --no-warnings --skip-download --print id "$url" 2>/dev/null | head -n 1)"
+  fi
+  printf '%s' "$code" | tr -cd 'A-Za-z0-9_-'
 }
 
 cmd_fetch() {
@@ -66,7 +81,8 @@ cmd_fetch() {
   for url in "${urls[@]}"; do
     n=$((n+1))
     case "$url" in *instagram.com/*) ;; *) echo "[$n/$total] skip (not an Instagram link): $url"; fail_n=$((fail_n+1)); continue ;; esac
-    local code; code="$(shortcode "$url")"
+    local code; code="$(resolve_code "$url")"
+    if [ -z "$code" ]; then echo "[$n/$total] FAILED (could not find the post in this link): $url"; fail_n=$((fail_n+1)); continue; fi
     local dir="$out/$code"
     mkdir -p "$dir"
     if [ -s "$dir/transcript.srt" ] || [ -f "$dir/NO_AUDIO" ]; then
