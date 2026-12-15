@@ -5,6 +5,8 @@ description: Turn Instagram reels and posts (saved posts, a creator's reels, or 
 
 # Instagram to Agent
 
+**Language:** answer in the language saved in `~/Projects/miel/.miel-language` (`es` Spanish, `en` English). If it is missing, ask "¿Español o English?" first and save the answer there.
+
 Turns Instagram reels into a skill or an agent. Every rule in the build points to the reel and second it came from, like `[DgqT7 0:41]`. It is the Instagram twin of `youtube-to-agent`: same rules, same house style, plus a cheap triage pass because saved-post piles are large.
 
 ```

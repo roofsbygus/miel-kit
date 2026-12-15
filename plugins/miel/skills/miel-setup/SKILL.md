@@ -7,7 +7,11 @@ description: Set up Miel on this Mac for a new team member, or check that it is 
 
 Gets a teammate's Mac ready to run the same Miel system as Gus. Takes about 5 to 10 minutes (the speech model download is the slow part). No API key is needed, and the teammate never has to type a terminal command: you run everything, after one yes.
 
-Most teammates use the Claude desktop app, not the terminal. Talk to them in plain words, in the language they write in, and never ask them to open Terminal or paste a command.
+Most teammates use the Claude desktop app, not the terminal. Talk to them in plain words, in the language they chose (see "Language first"), and never ask them to open Terminal or paste a command.
+
+## Language first
+
+Before anything else, if `~/Projects/miel/.miel-language` exists, use that language (`es` Spanish, `en` English). If not, ask: **"¿Prefieres que te hable en español o en inglés? / Would you like me to speak Spanish or English?"** Use only that language from then on, and pass it to the installer as `MIEL_LANG=es` or `MIEL_LANG=en` so it is saved.
 
 ## Step 0: Check where you are running
 
@@ -25,7 +29,7 @@ If the kit is in `~/.miel-kit` (the typed install), run the installer. It update
 
 ```bash
 if [ -d ~/.miel-kit/.git ]; then git -C ~/.miel-kit pull --ff-only; else git clone https://github.com/roofsbygus/miel-kit ~/.miel-kit; fi
-bash ~/.miel-kit/install.sh
+MIEL_LANG=es bash ~/.miel-kit/install.sh   # or MIEL_LANG=en, from "Language first"
 ```
 
 If Miel came from the plugin menu instead, run only the setup script:
