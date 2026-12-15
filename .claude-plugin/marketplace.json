@@ -12,7 +12,7 @@
       "name": "miel",
       "source": "./plugins/miel",
       "description": "Miel: turn Instagram saves, YouTube talks and our own trainings into cited Claude skills, plus the team's shared rules and skills.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "productivity"
     }
   ]

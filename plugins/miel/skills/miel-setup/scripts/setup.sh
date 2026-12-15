@@ -10,7 +10,6 @@ die()  { printf 'setup: %s\n' "$*" >&2; exit 1; }
 
 command -v python3 >/dev/null || die "python3 is missing. Install Xcode command line tools: xcode-select --install"
 command -v git >/dev/null || die "git is missing. Install Xcode command line tools: xcode-select --install"
-command -v claude >/dev/null || die "Claude Code is missing. Install it first, then run this again."
 [ -f "$TEMPLATES/CLAUDE.md" ] || die "kit files not found next to this script ($TEMPLATES)"
 
 step "youtube-to-agent (yt-dlp, ffmpeg, Whisper in ~/.yt2agent)"
@@ -21,10 +20,24 @@ else
 fi
 
 step "last30days plugin"
-if claude plugin list 2>/dev/null | grep -q "last30days@"; then
+# Works with or without the Claude Code terminal command. Without it (desktop app only),
+# the plugin is added from the app's plugin menu instead; the setup skill walks the user through it.
+LAST30_STATUS="added"
+if command -v claude >/dev/null; then
+  if claude plugin list 2>/dev/null | grep -q "last30days@"; then
+    echo "  already installed"
+  elif claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill; then
+    echo "  installed"
+  else
+    LAST30_STATUS="manual"
+  fi
+elif grep -qs "last30days@" "$HOME/.claude/plugins/installed_plugins.json"; then
   echo "  already installed"
 else
-  claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill || echo "  could not install last30days; run later: claude plugin install last30days@last30days-skill"
+  LAST30_STATUS="manual"
+fi
+if [ "$LAST30_STATUS" = "manual" ]; then
+  echo "  LAST30DAYS_MANUAL: add it from the plugin menu (+ next to the message box > plugins), repository mvanhorn/last30days-skill, then install last30days"
 fi
 
 step "ig2agent command"
@@ -47,4 +60,9 @@ else
 fi
 
 echo
-echo "Miel is ready. Quit and reopen Claude Code, then: cd ~/Projects/miel && claude"
+if [ "$LAST30_STATUS" = "manual" ]; then
+  echo "Miel is ready, except last30days: add it from the plugin menu (repository mvanhorn/last30days-skill)."
+else
+  echo "Miel is ready."
+fi
+echo "Next: close this session and start a new one in the ~/Projects/miel folder."
