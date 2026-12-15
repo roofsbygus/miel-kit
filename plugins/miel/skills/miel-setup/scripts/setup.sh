@@ -34,8 +34,14 @@ fi
 
 step "ig2agent command"
 mkdir -p "$HOME/.local/bin"
-chmod +x "$PLUGIN_ROOT/skills/instagram-to-agent/scripts/ig2agent"
-ln -sfn "$PLUGIN_ROOT/skills/instagram-to-agent/scripts/ig2agent" "$HOME/.local/bin/ig2agent"
+# Copy the reel tools to one fixed folder and point the command there, so a plugin update
+# (which moves the plugin to a new version folder) never leaves ig2agent pointing at nothing.
+STABLE="$HOME/.local/share/miel/instagram-to-agent"
+rm -rf "$STABLE"; mkdir -p "$STABLE"
+cp -R "$PLUGIN_ROOT/skills/instagram-to-agent/scripts/." "$STABLE/"
+chmod +x "$STABLE/ig2agent"
+ln -sfn "$STABLE/ig2agent" "$HOME/.local/bin/ig2agent"
+echo "  ig2agent -> $STABLE/ig2agent"
 "$HOME/.local/bin/ig2agent" doctor || die "ig2agent is not ready"
 
 step "~/Projects/miel and the team registry"
