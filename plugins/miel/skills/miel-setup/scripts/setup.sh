@@ -19,25 +19,17 @@ else
   curl -fsSL https://raw.githubusercontent.com/JensHeitmann/youtube-to-agent/main/install.sh | bash || die "youtube-to-agent did not install"
 fi
 
-step "last30days plugin"
-# Works with or without the Claude Code terminal command. Without it (desktop app only),
-# the plugin is added from the app's plugin menu instead; the setup skill walks the user through it.
+step "last30days"
+# install.sh (the typed install) puts last30days in ~/.claude/skills. A plugin install also counts.
+# Only when neither is there: install the plugin if the claude terminal command exists, else say how.
 LAST30_STATUS="added"
-if command -v claude >/dev/null; then
-  if claude plugin list 2>/dev/null | grep -q "last30days@"; then
-    echo "  already installed"
-  elif claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill; then
-    echo "  installed"
-  else
-    LAST30_STATUS="manual"
-  fi
-elif grep -qs "last30days@" "$HOME/.claude/plugins/installed_plugins.json"; then
+if [ -f "$HOME/.claude/skills/last30days/SKILL.md" ] || grep -qs "last30days@" "$HOME/.claude/plugins/installed_plugins.json"; then
   echo "  already installed"
+elif command -v claude >/dev/null && claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill; then
+  echo "  installed"
 else
   LAST30_STATUS="manual"
-fi
-if [ "$LAST30_STATUS" = "manual" ]; then
-  echo "  LAST30DAYS_MANUAL: add it from the plugin menu (+ next to the message box > plugins), repository mvanhorn/last30days-skill, then install last30days"
+  echo "  LAST30DAYS_MANUAL: not installed yet. Run the Miel installer (bash ~/.miel-kit/install.sh), which adds it."
 fi
 
 step "ig2agent command"
@@ -61,7 +53,7 @@ fi
 
 echo
 if [ "$LAST30_STATUS" = "manual" ]; then
-  echo "Miel is ready, except last30days: add it from the plugin menu (repository mvanhorn/last30days-skill)."
+  echo "Miel is ready, except last30days (see above)."
 else
   echo "Miel is ready."
 fi
