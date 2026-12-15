@@ -17,18 +17,23 @@ Also check the chip: `uname -m`. `arm64` is an Apple chip and is ready. `x86_64`
 
 ## Step 1: Tell the user what will be installed, then ask once
 
-Say in plain words: youtube-to-agent (from github.com/JensHeitmann/youtube-to-agent, installs yt-dlp, ffmpeg and Whisper into a private folder, ~/.yt2agent), the last30days plugin (from github.com/mvanhorn/last30days-skill), the `ig2agent` command, a ~/Projects/miel folder, and the team rules file at ~/.claude/CLAUDE.md (only if they don't already have one). Get a yes before running anything.
+Say in plain words: the Miel kit in ~/.miel-kit, youtube-to-agent (from github.com/JensHeitmann/youtube-to-agent, installs yt-dlp, ffmpeg and Whisper into a private folder, ~/.yt2agent), last30days (from github.com/mvanhorn/last30days-skill), the `ig2agent` command, a ~/Projects/miel folder, and the team rules file at ~/.claude/CLAUDE.md (only if they don't already have one). Get a yes before running anything.
 
-## Step 2: Run the setup script
+## Step 2: Run the installer
 
-Find this skill's folder, then run the script:
+If the kit is in `~/.miel-kit` (the typed install), run the installer. It updates the kit, the skills and last30days, then runs setup:
+
+```bash
+if [ -d ~/.miel-kit/.git ]; then git -C ~/.miel-kit pull --ff-only; else git clone https://github.com/roofsbygus/miel-kit ~/.miel-kit; fi
+bash ~/.miel-kit/install.sh
+```
+
+If Miel came from the plugin menu instead, run only the setup script:
 
 ```bash
 SETUP="$(find ~/.claude/plugins -type f -path '*miel-setup/scripts/setup.sh' 2>/dev/null | head -1)"
 bash "$SETUP"
 ```
-
-If `find` returns nothing, look for `miel-setup/scripts/setup.sh` next to this SKILL.md and run that.
 
 - If it stops because python3 or git is missing, the Mac needs Apple's command line tools. Run `xcode-select --install`: a window opens on their Mac. Tell them to click **Install** and wait until it finishes, then run the script again.
 - If it stops anywhere else, show the last lines in plain words and fix what it names.
@@ -37,11 +42,7 @@ Done when the script ends with "Miel is ready."
 
 ## Step 3: last30days, if the script could not add it
 
-If the output has a `LAST30DAYS_MANUAL` line, the Mac has no Claude Code terminal command, so last30days is added from the app instead. Walk them through it:
-
-1. Click the **+** next to the message box and open the plugins option.
-2. Add a plugin from a GitHub repository: `mvanhorn/last30days-skill`.
-3. Install **last30days** from it.
+If the output has a `LAST30DAYS_MANUAL` line, run the typed installer from Step 2 (`bash ~/.miel-kit/install.sh`, cloning the kit first if needed): it adds last30days as a skill. Don't send them to the plugin menu.
 
 The first time last30days runs, it offers to read browser cookies: recommend saying **no**.
 
